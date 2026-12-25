@@ -14,18 +14,17 @@
 저장소를 `~/.agents/skills`에 둔다. Codex와 agy는 이 폴더를 직접 읽고, Claude Code에는 링크를 만든다.
 agy는 심볼릭 링크로 연결한 스킬을 인식하지 못하므로 원본이 반드시 이 위치에 있어야 한다.
 ```
-mkdir -p ~/.agents/skills ~/.claude/skills && cd ~/.agents/skills &&
-git init -b main && git remote add origin https://github.com/saibi/my_skills.git &&
-git fetch origin && git checkout main &&
-for s in m_*; do ln -s "$PWD/$s" ~/.claude/skills/; done
+curl -fsSL https://raw.githubusercontent.com/saibi/my_skills/main/install.sh | sh
 ```
+같은 이름의 파일이나 스킬이 이미 있으면 덮어쓰지 않고 알린 뒤 멈춘다. 옮기고 다시 실행하면 된다.
+
 스킬을 고쳐 push할 PC에서는 원격을 쓰기 권한이 있는 SSH 주소로 바꾼다 (`git remote set-url origin ...`).
 
 `.claude-plugin/plugin.json`은 만들지 않는다. 있으면 Codex에서 스킬 이름이 `<플러그인>:m_plan`으로 바뀐다.
 
 ## 개선
 - 어느 프로젝트에서 작업 중이든 `~/.agents/skills`의 원본을 고치고 **이 저장소에** 커밋/push한다. 고치면 이 PC의 모든 프로젝트에 바로 적용된다.
-- 다른 PC에서는 `git -C ~/.agents/skills pull`.
+- 다른 PC에서는 `sh ~/.agents/skills/install.sh`로 업데이트한다 (새로 추가된 스킬의 링크도 만든다).
 - 프로젝트마다 다른 것(경로, 명령, 파일 이름)은 스킬에 쓰지 않고 그 프로젝트의 `AGENTS.md`에 쓴다.
 - `m_merge`나 `m_idea`의 명령을 고쳤으면: `sh ~/.agents/skills/m_merge/test_merge.sh <프로젝트 폴더>`
 
