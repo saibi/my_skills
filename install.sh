@@ -23,7 +23,7 @@ main() {
   if git rev-parse -q --verify HEAD >/dev/null; then
     git merge --ff-only origin/main
   else
-    # 첫 checkout은 기존 파일을 말없이 덮어쓰므로 먼저 확인한다.
+    # 같은 파일은 git이 거부하지만, 같은 이름의 폴더는 내용이 섞일 수 있어 먼저 확인한다.
     bad=
     for f in $(git ls-tree --name-only origin/main); do
       if [ -e "$f" ] || [ -L "$f" ]; then bad="$bad $f"; fi
