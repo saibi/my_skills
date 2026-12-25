@@ -1,2 +1,40 @@
 # my_skills
-my dev agent skills
+
+여러 프로젝트에서 같이 쓰는 에이전트 스킬 (Claude Code, Codex, Antigravity(agy) 공용).
+
+| 스킬 | 하는 일 |
+| :--- | :--- |
+| `m_idea` | 막연한 생각을 아이디어 문서로 (선택 단계) |
+| `m_plan` | 요청을 계획 문서로, 계획마다 브랜치와 워크트리 생성 |
+| `m_impl` | 계획대로 구현하고 구현 노트 작성 |
+| `m_review` | 다른 에이전트로 교차리뷰하고 개선 |
+| `m_merge` | main에 squash 병합하고 워크트리 정리 |
+
+## 설치 (PC마다 한 번)
+저장소를 `~/.agents/skills`에 둔다. Codex와 agy는 이 폴더를 직접 읽고, Claude Code에는 링크를 만든다.
+agy는 심볼릭 링크로 연결한 스킬을 인식하지 못하므로 원본이 반드시 이 위치에 있어야 한다.
+```
+mkdir -p ~/.agents/skills ~/.claude/skills && cd ~/.agents/skills &&
+git init -b main && git remote add origin https://github.com/saibi/my_skills.git &&
+git fetch origin && git checkout main &&
+for s in m_*; do ln -s "$PWD/$s" ~/.claude/skills/; done
+```
+스킬을 고쳐 push할 PC에서는 원격을 쓰기 권한이 있는 SSH 주소로 바꾼다 (`git remote set-url origin ...`).
+
+`.claude-plugin/plugin.json`은 만들지 않는다. 있으면 Codex에서 스킬 이름이 `<플러그인>:m_plan`으로 바뀐다.
+
+## 개선
+- 어느 프로젝트에서 작업 중이든 `~/.agents/skills`의 원본을 고치고 **이 저장소에** 커밋/push한다. 고치면 이 PC의 모든 프로젝트에 바로 적용된다.
+- 다른 PC에서는 `git -C ~/.agents/skills pull`.
+- 프로젝트마다 다른 것(경로, 명령, 파일 이름)은 스킬에 쓰지 않고 그 프로젝트의 `AGENTS.md`에 쓴다.
+- `m_merge`나 `m_idea`의 명령을 고쳤으면: `sh ~/.agents/skills/m_merge/test_merge.sh <프로젝트 폴더>`
+
+## 프로젝트에 필요한 것
+`plan/README.md`(인덱스 표), `.gitignore`의 `.worktree/`, 그리고 `AGENTS.md`의 아래 내용.
+
+| 내용 | 쓰는 곳 |
+| :--- | :--- |
+| "워크트리" (`$ROOT`, `$WT` 찾기와 확인, 개인 파일 복사 여부, 루트 전용 명령) | 전부 |
+| "문서 작성자 표기", "문자 규칙", "커밋" | 전부 |
+| 자체 검증과 빌드 명령 | `m_impl`, `m_review`, `m_merge` |
+| "버전 관리" (원본 버전 파일, 올리는 규칙). 없으면 버전 단계는 생략 | `m_plan`, `m_impl`, `m_merge` |
