@@ -1,10 +1,11 @@
 You are cross-reviewing a feature implemented by another agent. Do NOT modify any files.
 
-Scope: plan [{ID}]
+Scope: plan [{ID}], review target [{TARGET}]
 - Plan: {PLAN} (goals, flow, decisions {ID}-Q*, milestones {ID}-M*)
 - Implementation note: {IMPL} (architecture, deviations from plan and why)
-- Code: the files changed in commit {COMMIT} (see `git show --stat {COMMIT}`) and any code they reuse.
+- Code: the files changed in {COMMIT} (see `git show --stat {COMMIT}`, or `git diff --stat {COMMIT}` if it is a range) and any code they reuse. Review the current state of those files.
 - Project rules: AGENTS.md
+- If the target is a stage ({ID}-S<n>), judge only that stage: its milestones, its completion state and what it must provide to the next stage (plan section 8). Items assigned to later stages are not missing. The version bump and user docs belong to the last stage.
 
 Review goals:
 1. Does the implementation match the plan and the decisions? List planned items that are missing, partial, or deviate. For deviations explained in the implementation note, judge whether the reason is sound.
@@ -16,11 +17,11 @@ Review goals:
 You may read code and run read-only commands (e.g. the self-check tests, grep). Avoid network-heavy calls.
 
 Output - write in Korean, Markdown. Use only ASCII for symbols: no emoji, arrows, em/en dashes, curly quotes, ellipsis or middle dots (use `->`, `-`, `"`, `...`, `/` instead). Non-ASCII is fine only in Korean text and quoted data such as file names. This final message is saved as the review note:
-# [{ID}] 교차리뷰 ({REVIEWER})
+# [{TARGET}] 교차리뷰 ({REVIEWER})
 ## 요약
 <overall verdict, and a table of plan items vs implementation status>
 ## 지적사항
-For each finding use an ID {ID}-R1, {ID}-R2, ... with:
+For each finding use an ID {TARGET}-R1, {TARGET}-R2, ... with:
 - **분류**: `확실한 문제` (clear defect with an obvious fix) or `결정 필요` (needs a product/design decision)
 - **심각도**: 높음/중간/낮음
 - **위치**: file:line
