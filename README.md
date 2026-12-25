@@ -5,8 +5,8 @@
 | 스킬 | 하는 일 |
 | :--- | :--- |
 | `m_idea` | 막연한 생각을 아이디어 문서로 (선택 단계) |
-| `m_plan` | 요청을 계획 문서로, 계획마다 브랜치와 워크트리 생성. 큰 작업이면 단계로 나눔 |
-| `m_impl` | 계획대로 구현하고 구현 노트 작성. 단계가 있으면 한 단계씩 커밋하고 멈춤 (`--goal`은 끝까지, `--review <에이전트>`는 단계마다 교차리뷰) |
+| `m_plan` | 요청을 계획 문서로, 계획마다 브랜치와 워크트리 생성. 큰 작업이면 단계로 나누고, 따로 진행할 수 있는 부분은 일감으로 떼어 둠 |
+| `m_impl` | 계획대로 구현하고 구현 노트 작성. 단계가 있으면 한 단계씩 커밋하고 멈춤 (`--goal`은 끝까지, `--review <에이전트>`는 단계마다 교차리뷰, `--with <에이전트>`는 일감을 외부 에이전트에 맡김) |
 | `m_review` | 다른 에이전트로 교차리뷰하고 개선 |
 | `m_merge` | main에 squash 병합하고 워크트리 정리 |
 
@@ -26,7 +26,7 @@ curl -fsSL https://raw.githubusercontent.com/saibi/my_skills/main/install.sh | s
 - 어느 프로젝트에서 작업 중이든 `~/.agents/skills`의 원본을 고치고 **이 저장소에** 커밋/push한다. 고치면 이 PC의 모든 프로젝트에 바로 적용된다.
 - 다른 PC에서는 `sh ~/.agents/skills/install.sh`로 업데이트한다 (새로 추가된 스킬의 링크도 만든다).
 - 프로젝트마다 다른 것(경로, 명령, 파일 이름)은 스킬에 쓰지 않고 그 프로젝트의 `AGENTS.md`에 쓴다.
-- `m_merge`나 `m_idea`의 명령을 고쳤으면: `sh ~/.agents/skills/m_merge/test_merge.sh <프로젝트 폴더>`. `setup_project.sh`나 `project_template/`을 고쳤으면: `sh ~/.agents/skills/test_setup.sh`
+- `m_merge`나 `m_idea`의 명령을 고쳤으면: `sh ~/.agents/skills/m_merge/test_merge.sh <프로젝트 폴더>`. `m_impl/jobs.md`의 명령을 고쳤으면: `sh ~/.agents/skills/m_impl/test_jobs.sh`. `setup_project.sh`나 `project_template/`을 고쳤으면: `sh ~/.agents/skills/test_setup.sh`
 
 ## 프로젝트에 적용 (프로젝트마다 한 번)
 새 폴더든, 이미 코드가 있는 폴더든 그 안에서 실행한다. git 저장소가 아니면 만든다.

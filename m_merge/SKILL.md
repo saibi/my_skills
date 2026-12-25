@@ -15,6 +15,7 @@ description: "구현이 끝난 계획 <ID>의 브랜치를 main에 squash 병합
 1. **사전 확인**: 하나라도 아니면 상황을 알리고 어떻게 할지 묻는다.
    - `$WT`에 `impl/<ID>_impl_*.md`가 있고 `plan/README.md`의 상태가 `구현 완료`로 시작한다. `구현 중 (n/m)`이면 단계가 남은 것이므로 남은 단계를 보여주고 `/m_impl <ID>`를 안내한다. 구현 노트에 `단계 현황`이 있으면 모든 단계가 `완료`여야 한다. `리뷰 중`이 있으면 요청한 리뷰가 끝나지 않은 것이므로 `/m_impl <ID>`로 마저 하도록 안내한다. `결정 대기`에 남은 것이 있으면 먼저 묻는다.
    - `git -C "$WT" status --porcelain`이 비어 있다. 단, 이전 `m_merge`가 하던 병합이 남아 있으면 (`MERGE_HEAD`가 있고 `git -C "$WT" merge-base --is-ancestor MERGE_HEAD main`이 성공) 묻지 말고 2의 충돌 해결부터 이어서 한다. main이 아닌 것을 병합하던 중이면 묻는다.
+   - `git worktree list`에 `.worktree/<ID>-J<번호>`(`m_impl`의 일감)가 없다. 있으면 가져오지 않은 변경이 있는지 보여주고 지워도 되는지 묻는다.
    - `git -C "$ROOT" branch --show-current`가 `main`이다.
    - `git -C "$ROOT" ls-files -ci --exclude-standard`와 `git -C "$WT" ls-files -ci --exclude-standard`가 모두 비어 있다. 출력이 있으면 git 제외 대상(개인 파일)이 커밋된 것이다: 저장소에 올라갈 수 있고, 병합하면서 같은 이름의 로컬 개인 파일을 경고 없이 덮어쓴다.
    - 교차리뷰 기록이나 실사용(실기기) 확인이 없는 것은 알리기만 하고 진행한다.

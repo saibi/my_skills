@@ -15,11 +15,11 @@
 | :--- | :--- | :--- |
 | 아이디어 (선택) | `m_idea <생각 또는 파일>` | main에 커밋된 `idea/<ID>_idea_<에이전트>-<모델>.md`, `plan/README.md`(인덱스) |
 | 계획 | `m_plan <요청 내용, 파일 또는 아이디어 ID>` | `plan/<ID>_plan_<에이전트>-<모델>.md`, `plan/README.md`(인덱스) |
-| 구현 | `m_impl <ID> [--goal] [--review <claude\|codex\|agy> [모델]]` (단계로 나눈 계획이면 한 단계씩, `--goal`은 끝까지) | 코드, `impl/<ID>_impl_<에이전트>-<모델>.md` |
+| 구현 | `m_impl <ID> [--goal] [--with <에이전트>[,...]] [--review <claude\|codex\|agy> [모델]]` (단계로 나눈 계획이면 한 단계씩, `--goal`은 끝까지, `--with`는 떼어 둔 일감을 외부 에이전트에) | 코드, `impl/<ID>_impl_<에이전트>-<모델>.md` |
 | 교차리뷰/개선 | `m_review <ID>[-S<번호>] <claude\|codex\|agy> [모델]` | `review/<ID>_review_[S<번호>_]<에이전트>-<모델>.md`(리뷰어), `review/<ID>_refine_<에이전트>-<모델>.md` |
 | 병합/정리 | `m_merge <ID>` | main의 squash 커밋 하나, 워크트리와 브랜치 삭제 |
 
-- 호출: Claude Code/agy는 `/m_plan`, Codex는 `$m_plan` (다른 스킬도 같음).
+- 호출: Claude Code/agy는 `/m_plan`, Codex는 `$m_plan` (다른 스킬도 같음). 다음 명령을 안내할 때도 지금 에이전트의 방식으로 쓴다.
 - `m_*` 스킬은 이 저장소에 없다. https://github.com/saibi/my_skills 를 `~/.agents/skills`에 설치해서 쓴다 (빌드에는 필요 없음). 스킬은 그 원본을 고쳐 그 저장소에 커밋하고, 이 프로젝트에만 해당하는 내용은 이 파일에 쓴다.
 - 아이디어와 병합된 계획의 상태는 main의 `plan/README.md`에서, 병합 전인 계획은 `git worktree list`에서 확인한다.
 
@@ -41,7 +41,7 @@ WT="$ROOT/.worktree/<ID>"
   ```
   [ "$(git -C "$WT" rev-parse --show-toplevel)" = "$WT" ] && [ "$(git -C "$WT" branch --show-current)" = "<ID>" ]
   ```
-- 찾은 뒤에는 모든 명령을 `$WT`에서 실행하고, 파일도 `$WT` 아래의 것만 읽고 고친다 (루트의 같은 이름 파일과 혼동하지 않는다). 셸 변수와 현재 디렉토리는 명령 호출 사이에 유지되지 않을 수 있으니 필요하면 다시 정한다.
+- 찾은 뒤에는 모든 명령을 `$WT`에서 실행하고, 파일도 `$WT` 아래의 것만 읽고 고친다 (루트의 같은 이름 파일과 혼동하지 않는다). `m_impl`이 일감용으로 만드는 `.worktree/<ID>-J<번호>`만 예외다. 셸 변수와 현재 디렉토리는 명령 호출 사이에 유지되지 않을 수 있으니 필요하면 다시 정한다.
 - 계획 ID가 없는 작은 수정은 지금처럼 루트의 main에서 바로 한다.
 
 ### 문서 작성자 표기
