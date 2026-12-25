@@ -26,10 +26,20 @@ curl -fsSL https://raw.githubusercontent.com/saibi/my_skills/main/install.sh | s
 - 어느 프로젝트에서 작업 중이든 `~/.agents/skills`의 원본을 고치고 **이 저장소에** 커밋/push한다. 고치면 이 PC의 모든 프로젝트에 바로 적용된다.
 - 다른 PC에서는 `sh ~/.agents/skills/install.sh`로 업데이트한다 (새로 추가된 스킬의 링크도 만든다).
 - 프로젝트마다 다른 것(경로, 명령, 파일 이름)은 스킬에 쓰지 않고 그 프로젝트의 `AGENTS.md`에 쓴다.
-- `m_merge`나 `m_idea`의 명령을 고쳤으면: `sh ~/.agents/skills/m_merge/test_merge.sh <프로젝트 폴더>`
+- `m_merge`나 `m_idea`의 명령을 고쳤으면: `sh ~/.agents/skills/m_merge/test_merge.sh <프로젝트 폴더>`. `setup_project.sh`나 `project_template/`을 고쳤으면: `sh ~/.agents/skills/test_setup.sh`
 
-## 프로젝트에 필요한 것
-`plan/README.md`(인덱스 표), `.gitignore`의 `.worktree/`, 그리고 `AGENTS.md`의 아래 내용.
+## 프로젝트에 적용 (프로젝트마다 한 번)
+새 폴더든, 이미 코드가 있는 폴더든 그 안에서 실행한다. git 저장소가 아니면 만든다.
+```
+cd <프로젝트 폴더>
+sh ~/.agents/skills/setup_project.sh
+```
+- `AGENTS.md`(공통 규칙), `CLAUDE.md`, `plan/README.md`(계획 표), `.gitignore`의 `.worktree/`를 준비하고 그 파일들만 커밋한다. 이미 있는 내용은 그대로 두고 없는 것만 뒤에 붙인다.
+- 그 뒤 `claude`, `codex`, `agy`를 실행해 `m_idea`나 `m_plan`을 쓴다. `AGENTS.md`에 `(미정)`으로 남은 프로젝트 소개, 검증 명령, 버전 파일은 첫 `m_plan`이 채운다.
+- 기본 브랜치는 `main`이어야 한다. 아니면 안내하고 멈춘다.
+- 공통 규칙의 원본은 `project_template/`이다. 고치면 새로 적용하는 프로젝트에만 반영되고, 이미 적용한 프로젝트의 `AGENTS.md`는 따로 고친다.
+
+스킬이 `AGENTS.md`에서 읽는 내용:
 
 | 내용 | 쓰는 곳 |
 | :--- | :--- |
