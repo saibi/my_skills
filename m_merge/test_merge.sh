@@ -92,6 +92,18 @@ echo x > .worktree/DDD/priv
 git -C .worktree/DDD add -f priv
 [ "$(git -C .worktree/DDD ls-files -ci --exclude-standard)" = priv ] || fail "커밋된 개인 파일을 못 찾음"
 
+# 개발 버전을 갈라진 시점의 값으로 되돌린 뒤 병합하면, main의 버전이 먼저 올라갔어도 충돌 없이 main의 값이 된다
+echo 0.1.3 > ver; git add ver; git commit -qm ver -- ver
+for p in VAA VBB; do plan $p; echo "0.1.3-$p" > .worktree/$p/ver; git -C .worktree/$p commit -qam dev; done
+release() {
+  w=.worktree/$1; base=$(git merge-base main "$1"); git show "$base:ver" > "$w/ver"; git -C "$w" commit -qam restore
+  git -C "$w" merge -q --no-edit main || fail "$1: 버전 충돌"
+  [ "$(cat "$w/ver")" = "$(git show main:ver)" ] || fail "$1: 병합 뒤 버전이 main과 다름"
+  echo "$2" > "$w/ver"; git -C "$w" commit -qam release; squash "$1" >/dev/null || fail "squash $1"
+}
+release VAA 0.2.0; release VBB 0.3.0
+[ "$(git show main:ver)" = 0.3.0 ] || fail "두 계획의 버전이 모두 반영되지 않음"
+
 # m_idea의 커밋은 자기 파일 둘만 넣고 루트의 다른 스테이징은 그대로 둔다 (IDA + WKT-R7)
 mkdir -p idea plan; echo row > plan/README.md; git add plan; git commit -qm index -- plan/README.md
 staged=$(git diff --cached); echo doc > idea/EEE_idea_x.md; echo EEE >> plan/README.md; echo "docs: add EEE idea for x" > "$MSG_SPECIAL"

@@ -5,7 +5,8 @@ Scope: plan [{ID}], review target [{TARGET}]
 - Implementation note: {IMPL} (architecture, deviations from plan and why)
 - Code: the files changed in {COMMIT} (see `git show --stat {COMMIT}`, or `git diff --stat {COMMIT}` if it is a range) and any code they reuse. Review the current state of those files.
 - Project rules: AGENTS.md
-- If the target is a stage ({ID}-S<n>), judge only that stage: its milestones, its completion state and what it must provide to the next stage (plan section 8). Items assigned to later stages are not missing. The version bump and user docs belong to the last stage.
+- If the target is a stage ({ID}-S<n>), judge only that stage: its milestones, its completion state and what it must provide to the next stage (plan section 8). Items assigned to later stages are not missing. User docs belong to the last stage.
+- The app version stays a development version (by default `<version>-{ID}`) until `m_merge` sets the release version. A missing release version bump is not a finding.
 
 Review goals:
 1. Does the implementation match the plan and the decisions? List planned items that are missing, partial, or deviate. For deviations explained in the implementation note, judge whether the reason is sound.
