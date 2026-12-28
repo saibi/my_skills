@@ -13,7 +13,7 @@ description: "구현이 끝난 계획 <ID>의 브랜치를 main에 squash 병합
 ## 절차
 0. **워크트리 찾기**: `AGENTS.md`의 "워크트리" 절차로 `$ROOT`와 `$WT`를 찾는다. 브랜치 `<ID>`가 없으면 병합할 것이 없으므로 새로 만들지 말고 멈춘다.
 1. **사전 확인**: 하나라도 아니면 상황을 알리고 어떻게 할지 묻는다.
-   - `$WT`에 `impl/<ID>_impl_*.md`가 있고 `plan/README.md`의 상태가 `구현 완료`로 시작한다. `구현 중 (n/m)`이면 단계가 남은 것이므로 남은 단계를 보여주고 `/m_impl <ID>`를 안내한다. 구현 노트에 `단계 현황`이 있으면 모든 단계가 `완료`여야 한다. `리뷰 중`이 있으면 요청한 리뷰가 끝나지 않은 것이므로 `/m_impl <ID>`로 마저 하도록 안내한다. `결정 대기`에 남은 것이 있으면 먼저 묻는다.
+   - `$WT`에 `impl/<ID>_impl_*.md`가 있고 `plan/README.md`의 상태가 `구현 완료`로 시작한다. `구현 중 (n/m)`이면 stage가 남은 것이므로 남은 stage를 보여주고 `/m_impl <ID>`를 안내한다. 구현 노트에 `stage 현황`(예전 문서는 `단계 현황`)이 있으면 모든 stage가 `완료`여야 한다. `리뷰 중`이 있으면 요청한 리뷰가 끝나지 않은 것이므로 `/m_impl <ID>`로 마저 하도록 안내한다. `결정 대기`에 남은 것이 있으면 먼저 묻는다. `기기 확인 남음`이 있으면 `/m_impl <ID>`로 마저 하도록 안내하고, 사용자가 확인 없이 병합하겠다고 하면 구현 노트에 그렇게 적고 진행한다.
    - `git -C "$WT" status --porcelain`이 비어 있다. 단, 이전 `m_merge`가 하던 병합이 남아 있으면 (`MERGE_HEAD`가 있고 `git -C "$WT" merge-base --is-ancestor MERGE_HEAD main`이 성공) 묻지 말고 2의 충돌 해결부터 이어서 한다. main이 아닌 것을 병합하던 중이면 묻는다.
    - `git worktree list`에 `.worktree/<ID>-J<번호>`(`m_impl`의 일감)가 없다. 있으면 가져오지 않은 변경이 있는지 보여주고 지워도 되는지 묻는다.
    - `git -C "$ROOT" branch --show-current`가 `main`이다.
@@ -55,7 +55,8 @@ description: "구현이 끝난 계획 <ID>의 브랜치를 main에 squash 병합
      git -C "$WT" ls-files --others --ignored --exclude-standard
      ```
    - `git worktree remove "$WT" && git branch -D <ID>`. 추적 안 된 파일 때문에 거부되면 목록을 보여주고 묻는다. `--force`는 쓰지 않는다.
-6. **보고**: 병합 커밋, 해결한 충돌, 최종 버전, 검증 결과, 남은 워크트리(`git worktree list`). 버전이 바뀌었으면, 병합 전에 설치한 앱은 개발 버전이므로 정식 버전은 main에서 다시 빌드해야 한다고 알린다. push는 사용자가 요청할 때만 한다.
+   - `sh <이 스킬 폴더>/../m_impl/device.sh list`에 이 ID가 잡고 있는 기기나 앱이 있으면 `free`로 놓는다 (`../m_impl/device.md`).
+6. **보고**: 병합 커밋, 해결한 충돌, 최종 버전, 검증 결과, 남은 워크트리(`git worktree list`). 버전이 바뀌었으면, 병합 전에 설치한 앱은 개발 버전이므로 정식 버전은 main에서 다시 빌드해야 한다고 알린다 (사용자가 설치까지 요청하면 ID `main`으로 `../m_impl/device.md`대로 차례를 잡고 한다). push는 사용자가 요청할 때만 한다.
 
 ## 충돌 해결
 - 충돌 파일은 `git diff --name-only --diff-filter=U`로 본다. 병합이 실패했는데 목록이 비었으면 `rerere`가 예전 해결을 자동 적용하고 스테이징한 것이다. `git diff --cached HEAD`로 결과를 확인한 뒤 커밋한다.
