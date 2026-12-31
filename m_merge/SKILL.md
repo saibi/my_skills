@@ -17,7 +17,7 @@ description: "구현이 끝난 계획 <ID>의 브랜치를 main에 squash 병합
    - `git -C "$WT" status --porcelain`이 비어 있다. 단, 이전 `m_merge`가 하던 병합이 남아 있으면 (`MERGE_HEAD`가 있고 `git -C "$WT" merge-base --is-ancestor MERGE_HEAD main`이 성공) 묻지 말고 2의 충돌 해결부터 이어서 한다. main이 아닌 것을 병합하던 중이면 묻는다.
    - `git worktree list`에 `.worktree/<ID>-J<번호>`(`m_impl`의 일감)가 없다. 있으면 가져오지 않은 변경이 있는지 보여주고 지워도 되는지 묻는다.
    - `git -C "$ROOT" branch --show-current`가 `main`이다.
-   - `git -C "$ROOT" ls-files -ci --exclude-standard`와 `git -C "$WT" ls-files -ci --exclude-standard`가 모두 비어 있다. 출력이 있으면 git 제외 대상(개인 파일)이 커밋된 것이다: 저장소에 올라갈 수 있고, 병합하면서 같은 이름의 로컬 개인 파일을 경고 없이 덮어쓴다.
+   - `git -C "$ROOT" ls-files -ci --exclude-standard`와 `git -C "$WT" ls-files -ci --exclude-standard`가 모두 비어 있다. 출력이 있으면 git 제외 대상(개인 파일)이 커밋된 것이다: 저장소에 올라갈 수 있고, 병합하면서 같은 이름의 로컬 개인 파일을 경고 없이 덮어쓴다. `../m_impl/SKILL.md` 0-1의 개인 파일 확인 명령도 출력이 없어야 한다 (main이 제외를 풀고 커밋한 파일은 앞의 명령으로 찾지 못한다).
    - 교차리뷰 기록이나 실사용(실기기) 확인이 없는 것은 알리기만 하고 진행한다.
 1-1. **이미 병합됐는지 확인** (이전 실행이 정리 전에 끊긴 경우). 해시가 나오면 그 커밋으로 이미 병합된 것이므로 2~4를 건너뛰고 5로 간다 (비교 대상은 그 해시).
    ```
@@ -42,7 +42,7 @@ description: "구현이 끝난 계획 <ID>의 브랜치를 main에 squash 병합
    git merge-base --is-ancestor "$BASE" <ID> &&
    [ "$(git -C "$ROOT" branch --show-current)" = main ] &&
    NEW=$(git commit-tree "<ID>^{tree}" -p "$BASE" -F "<메시지 파일>") &&
-   git -C "$ROOT" merge --ff-only "$NEW" &&
+   git -C "$ROOT" merge --ff-only --no-overwrite-ignore "$NEW" &&
    git merge-base --is-ancestor "$NEW" main && echo "NEW=$NEW"
    ```
    - 조상 확인이나 루트 브랜치 확인, `--ff-only`가 실패하면 (`Not possible to fast-forward` 또는 루트 브랜치가 `main`이 아님) 그 사이 다른 세션이 main을 바꾼 것이거나 루트 브랜치를 전환한 것이다. 원인을 확인하고 2부터 다시 한다.

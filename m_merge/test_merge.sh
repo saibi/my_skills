@@ -5,7 +5,7 @@ set -eu
 ORIG_PWD=$(pwd -P)
 SELF=$(cd "$(dirname "$0")" && pwd -P)
 PROJ=$(cd "${1:-$(git rev-parse --show-toplevel)}" && pwd -P)
-SKILL="$SELF/SKILL.md"; RULES="$PROJ/AGENTS.md"; IDEA="$SELF/../m_idea/SKILL.md"
+SKILL="$SELF/SKILL.md"; RULES="$PROJ/AGENTS.md"; IDEA="$SELF/../m_idea/SKILL.md"; IMPL="$SELF/../m_impl/SKILL.md"
 [ -f "$RULES" ] || { echo "FAIL: $RULES 없음 (프로젝트 폴더를 인수로 준다)"; exit 1; }
 T=$(mktemp -d) || exit 1
 [ -n "$T" ] && [ -d "$T" ] || exit 1
@@ -103,6 +103,28 @@ release() {
 }
 release VAA 0.2.0; release VBB 0.3.0
 [ "$(git show main:ver)" = 0.3.0 ] || fail "두 계획의 버전이 모두 반영되지 않음"
+
+# m_impl의 main 반영: 먼저 병합된 계획의 코드를 가져온 뒤 구현하면, 같은 줄을 고쳐도 병합할 때 충돌하지 않는다
+echo one > mod; git add mod; git commit -qm mod -- mod
+plan SAA; plan SBB; w=.worktree/SBB
+echo two > .worktree/SAA/mod; git -C .worktree/SAA commit -qam impl; squash SAA >/dev/null || fail "squash SAA"
+run "$IMPL" "--no-commit" SBB >/dev/null || fail "main 반영"
+git -C $w rev-parse -q --verify MERGE_HEAD >/dev/null || fail "main 반영이 계획을 확인하기 전에 커밋됨"
+[ "$(cat $w/mod)" = two ] || fail "먼저 병합된 계획의 코드를 가져오지 못함"
+git -C $w commit -q --no-edit; before=$(git rev-parse SBB)
+run "$IMPL" "--no-commit" SBB >/dev/null && [ "$(git rev-parse SBB)" = "$before" ] || fail "이미 반영했는데 다시 병합함"
+echo three > $w/mod; git -C $w commit -qam impl
+git -C $w merge -q --no-edit main && squash SBB >/dev/null || fail "main 반영 뒤 구현한 계획의 병합"
+[ "$(git show main:mod)" = three ] || fail "이어서 구현한 내용이 main에 없음"
+
+# main이 제외를 풀고 커밋한 파일: 워크트리의 개인 파일은 미리 찾아내고, 루트의 개인 파일은 덮어쓰지 않고 거부한다
+plan PAA; plan PBB; [ -z "$(run "$IMPL" "uniq -d" PBB)" ] || fail "개인 파일 오탐"
+echo .worktree/ > .worktree/PAA/.gitignore; echo shared > .worktree/PAA/priv; git -C .worktree/PAA add -A; git -C .worktree/PAA commit -qm priv
+echo secret > priv; squash PAA >/dev/null && fail "루트의 개인 파일을 덮어씀"
+[ "$(cat priv)" = secret ] || fail "거부했는데 루트의 개인 파일이 바뀜"
+command rm priv; squash PAA >/dev/null || fail "squash PAA"
+echo secret > .worktree/PBB/priv
+[ "$(run "$IMPL" "uniq -d" PBB)" = priv ] || fail "main 반영이 덮어쓸 개인 파일을 못 찾음"
 
 # m_idea의 커밋은 자기 파일 둘만 넣고 루트의 다른 스테이징은 그대로 둔다 (IDA + WKT-R7)
 mkdir -p idea plan; echo row > plan/README.md; git add plan; git commit -qm index -- plan/README.md
