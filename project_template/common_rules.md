@@ -11,22 +11,22 @@
 - 사용자 결정이 필요하면 선택지 2~3개와 추천안(이유 포함)을 주고 **한 번에 하나씩** 묻는다.
 
 ## 개발 워크플로
-기능마다 영문 대문자 3자 ID(예: `ABC`)를 붙이고 (아이디어 ->) 계획 -> 구현 -> 교차리뷰 -> 병합 순으로 진행한다. 아이디어 단계는 생각이 막연할 때만 쓰는 선택 단계이고, 루트의 main에서 한다. 계획부터 병합 전까지의 작업은 모두 그 계획의 워크트리에서 한다 (아래 "워크트리").
+기능마다 영문 대문자 3자 ID(예: `ABC`)를 붙이고 (아이디어 ->) 계획 -> 구현 -> 교차리뷰 -> 병합 순으로 진행한다. 아이디어 단계는 생각이 막연할 때만 쓰는 선택 단계이고, 루트의 main에서 한다. 계획 작성(`m_plan`), 단독 계획 리뷰(`m_review`), 구현(`m_impl`~`m_merge`)은 각각 진행하는 동안 그 계획의 워크트리에서 하고, 끝나면 main에 반영하고 워크트리를 정리한다 (아래 "워크트리").
 
 | 단계 | 스킬 | 산출물 |
 | :--- | :--- | :--- |
 | 아이디어 (선택) | `m_idea <생각 또는 파일>` | main에 커밋된 `idea/<ID>_idea_<에이전트>-<모델>.md`, `plan/README.md`(인덱스) |
-| 계획 | `m_plan [--review <claude\|codex\|agy> [모델]] <요청 내용, 파일 또는 아이디어 ID>` (`--review`는 확정한 계획을 교차리뷰) | `plan/<ID>_plan_<에이전트>-<모델>.md`, `plan/README.md`(인덱스) |
-| 구현 | `m_impl <ID> [<ID>...] [--goal] [--with <에이전트>[,...]] [--review <claude\|codex\|agy> [모델]]` (stage로 나눈 계획이면 한 stage씩, `--goal`은 끝까지, `--with`는 떼어 둔 일감을 외부 에이전트에. ID가 여러 개면 순서대로 구현하고 병합까지) | 코드, `impl/<ID>_impl_<에이전트>-<모델>.md` |
-| 교차리뷰/개선 | `m_review <ID>[-S<번호>] <claude\|codex\|agy> [모델]` (구현 전이면 계획을 리뷰) | `review/<ID>_review_[S<번호>_]<에이전트>-<모델>.md`(리뷰어, 계획 리뷰는 `S<번호>` 대신 `P`), `review/<ID>_refine_<에이전트>-<모델>.md` |
+| 계획 | `m_plan [--review <claude\|codex\|agy> [모델]] <요청 내용, 파일 또는 아이디어 ID>` (`--review`는 확정한 계획을 교차리뷰. 완료 후 main에 병합하고 워크트리 정리) | main에 병합된 `plan/<ID>_plan_<에이전트>-<모델>.md`, `plan/README.md`(인덱스) |
+| 구현 | `m_impl <ID> [<ID>...] [--goal] [--with <에이전트>[,...]] [--review <claude\|codex\|agy> [모델]]` (main에 확정된 계획으로 워크트리 생성. stage로 나눈 계획이면 한 stage씩, `--goal`은 끝까지, `--with`는 떼어 둔 일감을 외부 에이전트에. ID가 여러 개면 순서대로 구현하고 병합까지) | 코드, `impl/<ID>_impl_<에이전트>-<모델>.md` |
+| 교차리뷰/개선 | `m_review <ID>[-S<번호>] <claude\|codex\|agy> [모델]` (구현 전이면 계획을 리뷰하고 main에 병합 후 워크트리 정리) | `review/<ID>_review_[S<번호>_]<에이전트>-<모델>.md`(리뷰어, 계획 리뷰는 `S<번호>` 대신 `P`), `review/<ID>_refine_<에이전트>-<모델>.md` |
 | 병합/정리 | `m_merge <ID>` | main의 squash 커밋 하나, 워크트리와 브랜치 삭제 |
 
 - 호출: Claude Code/agy는 `/m_plan`, Codex는 `$m_plan` (다른 스킬도 같음). 다음 명령을 안내할 때도 지금 에이전트의 방식으로 쓴다.
 - `m_*` 스킬은 이 저장소에 없다. https://github.com/saibi/my_skills 를 `~/.agents/skills`에 설치해서 쓴다 (빌드에는 필요 없음). 스킬은 그 원본을 고쳐 그 저장소에 커밋하고, 이 프로젝트에만 해당하는 내용은 이 파일에 쓴다.
-- 아이디어와 병합된 계획의 상태는 main의 `plan/README.md`에서, 병합 전인 계획은 `git worktree list`에서 확인한다.
+- 아이디어, 확정된 계획, 완료된 계획의 상태는 main의 `plan/README.md`에서, 지금 진행 중인 계획이나 구현은 `git worktree list`에서 확인한다.
 
 ### 워크트리
-계획마다 브랜치 `<ID>`와 워크트리 `.worktree/<ID>`(git 제외)를 하나씩 쓴다. 루트 디렉토리는 main을 체크아웃한 채로 두어 다른 작업에 쓴다. 스킬은 어느 세션, 어느 에이전트에서 실행하든 먼저 아래 방법으로 워크트리를 찾는다.
+진행 중인 계획이나 구현마다 브랜치 `<ID>`와 워크트리 `.worktree/<ID>`(git 제외)를 하나씩 쓰고, main에 반영하면 지운다. 루트 디렉토리는 main을 체크아웃한 채로 두어 다른 작업에 쓴다. 스킬은 어느 세션, 어느 에이전트에서 실행하든 먼저 아래 방법으로 워크트리를 찾는다.
 ```
 ROOT=$(git worktree list --porcelain | sed -n '1s/^worktree //p')   # 워크트리 안에서 실행해도 루트가 나온다
 WT="$ROOT/.worktree/<ID>"
@@ -36,7 +36,7 @@ WT="$ROOT/.worktree/<ID>"
 | :--- | :--- |
 | `$WT` 폴더가 있음 | 그대로 쓴다 |
 | 브랜치 `<ID>`만 있음 (`git branch --list <ID>`) | `git worktree prune && git worktree add "$WT" <ID>` |
-| 브랜치도 없고 main에 `plan/<ID>_plan_*.md`가 있음 (병합된 계획의 재작업/재리뷰) | `git worktree add -b <ID> "$WT" main` |
+| 브랜치도 없고 main에 `plan/<ID>_plan_*.md`가 있음 (확정된 계획의 구현 시작/계획 리뷰, 또는 병합된 계획의 재작업/재리뷰) | `git worktree add -b <ID> "$WT" main` |
 | 아무것도 없음 | `m_plan`을 먼저 하라고 안내하고 멈춘다 |
 
 - 찾거나 만든 뒤 아래가 성공하는지 확인한다. 실패하면 (다른 브랜치로 바뀌었거나, git 연결이 끊겨 명령이 루트의 main에서 실행되는 폴더) 아무것도 고치지 말고 상황을 알린다.

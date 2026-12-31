@@ -5,9 +5,9 @@
 | 스킬 | 하는 일 |
 | :--- | :--- |
 | `m_idea` | 막연한 생각을 아이디어 문서로 (선택 단계) |
-| `m_plan` | 요청을 계획 문서로, 계획마다 브랜치와 워크트리 생성. 기기 시험처럼 오래 걸리는 확인은 중단 조건과 함께 구현의 맨 앞으로 넘김. 큰 작업이면 stage로 나누고, 따로 진행할 수 있는 부분은 일감으로 떼어 둠 (`--review <에이전트>`는 확정한 계획을 교차리뷰) |
-| `m_impl` | 계획대로 구현하고 구현 노트 작성. 병합 전까지 앱 버전은 개발 버전(`0.1.3-ABC`). stage가 있으면 한 stage씩 커밋하고 멈춤 (`--goal`은 끝까지, `--review <에이전트>`는 stage마다 교차리뷰, `--with <에이전트>`는 일감을 외부 에이전트에 맡김). `m_impl ABC DEF GHI`처럼 ID를 여러 개 주면 순서대로 구현하고 main에 병합하며 이어 감 (같은 모듈을 고쳐 차례로 해야 하는 계획용). 기기 시험이나 차례를 기다리는 동안 관계없는 일을 진행 |
-| `m_review` | 다른 에이전트로 교차리뷰하고 개선 (구현 전이면 계획을, 구현 후면 코드를) |
+| `m_plan` | 요청을 계획 문서로. 작성 중에는 브랜치와 워크트리를 쓰고, 확정(및 `--review` 반영)이 끝나면 main에 병합하고 워크트리를 정리. 기기 시험처럼 오래 걸리는 확인은 중단 조건과 함께 구현의 맨 앞으로 넘김. 큰 작업이면 stage로 나누고, 따로 진행할 수 있는 부분은 일감으로 떼어 둠 |
+| `m_impl` | main에 확정된 계획으로 구현용 브랜치와 워크트리를 만들어 구현하고 구현 노트 작성 (계획 이후 main 변경이 있으면 보완). 병합 전까지 앱 버전은 개발 버전(`0.1.3-ABC`). stage가 있으면 한 stage씩 커밋하고 멈춤 (`--goal`은 끝까지, `--review <에이전트>`는 stage마다 교차리뷰, `--with <에이전트>`는 일감을 외부 에이전트에 맡김). `m_impl ABC DEF GHI`처럼 ID를 여러 개 주면 순서대로 구현하고 main에 병합하며 이어 감 (같은 모듈을 고쳐 차례로 해야 하는 계획용). 기기 시험이나 차례를 기다리는 동안 관계없는 일을 진행 |
+| `m_review` | 다른 에이전트로 교차리뷰하고 개선 (구현 전이면 계획을 리뷰하고 main에 병합 후 워크트리 정리, 구현 후면 코드를 리뷰) |
 | `m_merge` | 정식 버전을 정해 main에 squash 병합하고 워크트리 정리 |
 
 여러 세션이 같은 기기나 앱을 쓸 때는 `m_impl/device.sh`로 차례를 지킨다 (규칙은 `m_impl/device.md`). 지금 누가 쓰는지는 `sh ~/.agents/skills/m_impl/device.sh list`로 본다. 끊긴 세션이 잡고 있으면 `... free <이름> <ID>`로 푼다. 재부팅하면 모두 풀린다.
@@ -28,7 +28,7 @@ curl -fsSL https://raw.githubusercontent.com/saibi/my_skills/main/install.sh | s
 - 어느 프로젝트에서 작업 중이든 `~/.agents/skills`의 원본을 고치고 **이 저장소에** 커밋/push한다. 고치면 이 PC의 모든 프로젝트에 바로 적용된다.
 - 다른 PC에서는 `sh ~/.agents/skills/install.sh`로 업데이트한다 (새로 추가된 스킬의 링크도 만든다).
 - 프로젝트마다 다른 것(경로, 명령, 파일 이름)은 스킬에 쓰지 않고 그 프로젝트의 `AGENTS.md`에 쓴다.
-- `m_merge`나 `m_idea`의 명령, `m_impl`의 "main 반영" 명령을 고쳤으면: `sh ~/.agents/skills/m_merge/test_merge.sh <프로젝트 폴더>`. `m_impl/jobs.md`의 명령을 고쳤으면: `sh ~/.agents/skills/m_impl/test_jobs.sh`. `m_impl/device.sh`를 고쳤으면: `sh ~/.agents/skills/m_impl/test_device.sh`. `setup_project.sh`나 `project_template/`을 고쳤으면: `sh ~/.agents/skills/test_setup.sh`
+- `m_merge`, `m_plan`, `m_idea`의 명령이나 `m_impl`의 계획 반영/동기화 명령을 고쳤으면: `sh ~/.agents/skills/m_merge/test_merge.sh <프로젝트 폴더>`. `m_impl/jobs.md`의 명령을 고쳤으면: `sh ~/.agents/skills/m_impl/test_jobs.sh`. `m_impl/device.sh`를 고쳤으면: `sh ~/.agents/skills/m_impl/test_device.sh`. `setup_project.sh`나 `project_template/`을 고쳤으면: `sh ~/.agents/skills/test_setup.sh`
 
 ## 프로젝트에 적용 (프로젝트마다 한 번)
 새 폴더든, 이미 코드가 있는 폴더든 그 안에서 실행한다. git 저장소가 아니면 만든다.

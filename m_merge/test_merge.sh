@@ -1,11 +1,11 @@
 #!/bin/sh
-# m_merge, m_idea와 AGENTS.md "워크트리"에 적힌 명령을 문서에서 그대로 꺼내 임시 저장소에서 확인한다 (WKT).
+# m_merge, m_plan, m_idea, m_impl과 AGENTS.md "워크트리"에 적힌 명령을 문서에서 그대로 꺼내 임시 저장소에서 확인한다 (WKT).
 # 사용: sh test_merge.sh [프로젝트 폴더]   (AGENTS.md를 읽을 곳. 생략하면 현재 git 저장소의 루트)
 set -eu
 ORIG_PWD=$(pwd -P)
 SELF=$(cd "$(dirname "$0")" && pwd -P)
 PROJ=$(cd "${1:-$(git rev-parse --show-toplevel)}" && pwd -P)
-SKILL="$SELF/SKILL.md"; RULES="$PROJ/AGENTS.md"; IDEA="$SELF/../m_idea/SKILL.md"; IMPL="$SELF/../m_impl/SKILL.md"
+SKILL="$SELF/SKILL.md"; RULES="$PROJ/AGENTS.md"; IDEA="$SELF/../m_idea/SKILL.md"; IMPL="$SELF/../m_impl/SKILL.md"; PLAN="$SELF/../m_plan/SKILL.md"
 [ -f "$RULES" ] || { echo "FAIL: $RULES 없음 (프로젝트 폴더를 인수로 준다)"; exit 1; }
 T=$(mktemp -d) || exit 1
 [ -n "$T" ] && [ -d "$T" ] || exit 1
@@ -16,7 +16,7 @@ fail() { echo "FAIL: $1"; exit 1; }
 # 문서에서 $2가 들어 있는 코드 블록을 꺼내 <ID>, <메시지 파일>, <파일>을 안전한 환경 변수 참조로 치환한다 (WKT-R7)
 block() {
   awk -v key="$2" '/^ *```/ { if (on && index(buf, key)) printf "%s", buf; on = !on; buf = ""; next } on { buf = buf $0 "\n" }' "$1" \
-    | sed -e 's/<ID>/$TEST_ID/g' -e 's|<메시지 파일>|$MSG_FILE|g' -e 's/<파일>/$IDEA_FILE/g'
+    | sed -e 's/<ID>/${TEST_ID}/g' -e 's|<메시지 파일>|$MSG_FILE|g' -e 's/<파일>/$IDEA_FILE/g'
 }
 run() {
   block "$1" "$2" > "$T/cmd"
@@ -132,5 +132,103 @@ staged=$(git diff --cached); echo doc > idea/EEE_idea_x.md; echo EEE >> plan/REA
 run "$IDEA" "git add idea/" EEE "$MSG_SPECIAL" >/dev/null || fail "m_idea 커밋"
 [ "$(git show --format= --name-only main | xargs)" = "idea/EEE_idea_x.md plan/README.md" ] || fail "m_idea 커밋에 다른 파일이 섞임"
 [ -n "$staged" ] && [ "$(git diff --cached)" = "$staged" ] || fail "m_idea가 루트의 스테이징을 바꿈"
+# m_plan이 main에 병합하고 워크트리를 정리한 뒤, m_impl이 최신 main에서 분기해 계획 이후 변경을 감지한다
+plan_commit() {
+  block "$IMPL" "PLAN_COMMIT=" > "$T/cmd"
+  [ -s "$T/cmd" ] || fail "문서에 코드 블록이 없음: PLAN_COMMIT="
+  printf 'echo "$PLAN_COMMIT"\n' >> "$T/cmd"
+  ROOT="$T/r" WT="$T/r/.worktree/$1" TEST_ID="$1" sh "$T/cmd" 2>&1
+}
+merge_plan() {
+  id="$1"; msg="$2"
+  printf '%s\n' "$msg" > "$T/pmsg"
+  run "$SKILL" commit-tree "$id" "$T/pmsg" >/dev/null || fail "plan squash $id"
+  git worktree remove ".worktree/$id" && git branch -D "$id" >/dev/null
+}
+
+# R8: m_plan 변경 파일 확인 명령이 실험 파일과 rename 원본 삭제를 잡아내고, 동기화 뒤 최종 검사도 수행한다
+git worktree add -q -b NAA .worktree/NAA main
+mkdir -p .worktree/NAA/plan
+git -C .worktree/NAA mv mod plan/NAA_plan_x.md
+echo "| NAA | plan | 계획 확정 (구현 전) |" >> .worktree/NAA/plan/README.md
+echo exp > .worktree/NAA/tmp_exp.py
+git -C .worktree/NAA add -A && git -C .worktree/NAA commit -qm "plan NAA with rename and exp"
+run "$PLAN" "merge-base main" NAA | grep -qx "tmp_exp.py" || fail "m_plan 변경 파일 확인이 실험 파일을 못 잡음"
+run "$PLAN" "merge-base main" NAA | grep -qx "mod" || fail "m_plan --no-renames 확인이 rename 원본(mod)을 못 잡음"
+git -C .worktree/NAA checkout main -- mod
+echo "# [NAA] plan" > .worktree/NAA/plan/NAA_plan_x.md
+git -C .worktree/NAA rm -q tmp_exp.py && git -C .worktree/NAA commit -qam "clean NAA plan"
+
+# R1: 계획 작성 도중 main이 움직였으면 m_plan 8 동기화에서 BASE_MAIN..main으로 코드 변경(mod)을 감지한다
+echo mid > mod; git commit -qm "main change during NAA plan" -- mod
+base_main=$(git -C .worktree/NAA merge-base main NAA)
+git -C .worktree/NAA merge -q --no-edit main
+git -C .worktree/NAA diff --name-only "$base_main"..main | grep -qx "mod" || fail "m_plan 8 동기화에서 유입 코드 변경(mod)을 못 잡음"
+# 최종 허용 파일 검사 명령(main <ID>) 검증
+echo extra > .worktree/NAA/extra.txt && git -C .worktree/NAA add extra.txt && git -C .worktree/NAA commit -qm "extra"
+run "$PLAN" "diff --no-renames --name-only main" NAA | grep -qx "extra.txt" || fail "m_plan 8 최종 허용 파일 검사가 extra.txt를 못 잡음"
+git -C .worktree/NAA rm -q extra.txt && git -C .worktree/NAA commit -qm "remove extra"
+# R11: 본문에 (NAA)가 들어가도 제목 끝이 (NAA)가 아니면 구현 커밋으로 오탐하지 않는다 (동일 트리 상태 포함)
+merge_plan NAA "$(printf 'docs: add NAA plan for test\n\nrefs (NAA)')"
+git log --format='%h %s' main | grep -q '(NAA)$' && fail "m_plan 커밋이 구현 커밋 패턴 (NAA)에 걸림"
+git worktree add -q -b NAA .worktree/NAA main
+[ -z "$(merged NAA || true)" ] || fail "동일 트리 상태에서 본문 (NAA) 계획 커밋을 이미 병합된 구현으로 오탐함"
+
+# 두 번째 계획 NBB도 main에 병합하고 워크트리 정리
+git worktree add -q -b NBB .worktree/NBB main
+echo "# [NBB] plan" > .worktree/NBB/plan/NBB_plan_x.md
+echo "| NBB | plan | 계획 확정 (구현 전) |" >> .worktree/NBB/plan/README.md
+git -C .worktree/NBB add -A && git -C .worktree/NBB commit -qm "plan NBB"
+merge_plan NBB "docs: add NBB plan for test"
+nbb_plan_sha=$(git rev-parse main)
+
+# NAA를 구현해 병합 (main이 전진함)
+git -C .worktree/NAA merge -q --no-edit main
+echo four > .worktree/NAA/mod; git -C .worktree/NAA commit -qam "impl NAA"
+squash NAA >/dev/null || fail "squash NAA impl"
+git worktree remove .worktree/NAA && git branch -D NAA >/dev/null
+
+# R2, R5: NBB를 최신 main에서 새로 분기 -> main 기준 PLAN_COMMIT..main으로 mod 변경 감지 -> 보완 커밋 뒤 HEAD!=main -> 이후 main이 더 움직이면 경로 B로 진입
+git worktree add -q -b NBB .worktree/NBB main
+pc=$(plan_commit NBB)
+[ "$pc" = "$nbb_plan_sha" ] || fail "NBB의 PLAN_COMMIT이 계획 병합 커밋과 다름 ($pc != $nbb_plan_sha)"
+git -C .worktree/NBB diff --name-only "$pc"..main | grep -qx "mod" || fail "PLAN_COMMIT..main에서 NAA의 mod 변경을 못 찾음"
+echo "sync with NAA" >> .worktree/NBB/plan/NBB_plan_x.md
+git -C .worktree/NBB commit -qam "sync NBB plan"
+[ "$(git -C .worktree/NBB rev-parse HEAD)" != "$(git -C .worktree/NBB rev-parse main)" ] || fail "보완 커밋 뒤 HEAD가 main과 같음"
+echo five > mod; git commit -qm "main change after NBB sync" -- mod
+run "$IMPL" "--no-commit" NBB >/dev/null || fail "보완 커밋 뒤 추가 main 변경에 경로 B가 동작하지 않음"
+git -C .worktree/NBB rev-parse -q --verify MERGE_HEAD >/dev/null || fail "경로 B가 --no-commit으로 멈추지 않음"
+[ "$(cat .worktree/NBB/mod)" = five ] || fail "경로 B가 새 main 변경(five)을 가져오지 못함"
+git -C .worktree/NBB commit -q --no-edit
+git worktree remove .worktree/NBB && git branch -D NBB >/dev/null
+
+# R6, R7: m_plan 8 충돌 중단 복구(MERGE_HEAD) 및 병합 직후 정리 전 중단(diff --quiet main <ID>) + 단독 계획 리뷰 PLAN_COMMIT
+git worktree add -q -b NCC .worktree/NCC main
+echo "# [NCC] plan" > .worktree/NCC/plan/NCC_plan_x.md
+echo "| NCC | plan | 계획 확정 (구현 전) |" >> .worktree/NCC/plan/README.md
+git -C .worktree/NCC add -A && git -C .worktree/NCC commit -qm "plan NCC"
+echo "| OTH | other | 계획 확정 (구현 전) |" >> plan/README.md
+git commit -qm "other plan row" -- plan/README.md
+git -C .worktree/NCC merge -q --no-edit main 2>/dev/null && fail "plan/README.md 충돌이 발생하지 않음"
+git -C .worktree/NCC merge-base --is-ancestor MERGE_HEAD main || fail "중단된 m_plan 8의 MERGE_HEAD가 main 조상이 아님"
+printf '%s\n%s\n' "$(git show main:plan/README.md)" "| NCC | plan | 계획 확정 (구현 전) |" > .worktree/NCC/plan/README.md
+git -C .worktree/NCC add plan/README.md && git -C .worktree/NCC commit -q --no-edit
+echo "docs: add NCC plan for test" > "$T/pmsg"
+run "$SKILL" commit-tree NCC "$T/pmsg" >/dev/null || fail "plan squash NCC"
+git -C .worktree/NCC diff --quiet main NCC || fail "병합 직후 정리 전 중단 상태에서 diff --quiet main NCC가 실패함"
+git worktree remove .worktree/NCC && git branch -D NCC >/dev/null
+
+echo six > mod; git commit -qm "other main change before review" -- mod
+git worktree add -q -b NCC .worktree/NCC main
+mkdir -p .worktree/NCC/review
+echo "# [NCC] refine" > .worktree/NCC/review/NCC_refine_x.md
+git -C .worktree/NCC add -A && git -C .worktree/NCC commit -qm "review NCC"
+merge_plan NCC "docs: review NCC plan"
+ncc_review_sha=$(git rev-parse main)
+git worktree add -q -b NCC .worktree/NCC main
+[ "$(plan_commit NCC)" = "$ncc_review_sha" ] || fail "단독 계획 리뷰 뒤 PLAN_COMMIT이 리뷰 커밋을 가리키지 않음"
+git worktree remove .worktree/NCC && git branch -D NCC >/dev/null
+
 cd "$ORIG_PWD"
 echo "test_merge: OK"
