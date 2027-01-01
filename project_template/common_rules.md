@@ -16,9 +16,9 @@
 | 단계 | 스킬 | 산출물 |
 | :--- | :--- | :--- |
 | 아이디어 (선택) | `m_idea <생각 또는 파일>` | main에 커밋된 `idea/<ID>_idea_<에이전트>-<모델>.md`, `plan/README.md`(인덱스) |
-| 계획 | `m_plan [--review <claude\|codex\|agy> [모델]] <요청 내용, 파일 또는 아이디어 ID>` (`--review`는 확정한 계획을 교차리뷰. 완료 후 main에 병합하고 워크트리 정리) | main에 병합된 `plan/<ID>_plan_<에이전트>-<모델>.md`, `plan/README.md`(인덱스) |
-| 구현 | `m_impl <ID> [<ID>...] [--goal] [--merge] [--with <에이전트>[,...]] [--review <claude\|codex\|agy> [모델]]` (main에 확정된 계획으로 워크트리 생성. stage로 나눈 계획이면 한 stage씩, `--goal`은 끝까지, `--with`는 떼어 둔 일감을 외부 에이전트에. ID가 여러 개면 순서대로 구현하고 병합하되 마지막 계획은 보고하고 멈춤. `--merge`는 ID 수와 관계없이 끝까지 구현하고 모두 병합) | 코드, `impl/<ID>_impl_<에이전트>-<모델>.md` |
-| 교차리뷰/개선 | `m_review <ID>[-S<번호>] <claude\|codex\|agy> [모델]` (구현 전이면 계획을 리뷰하고 main에 병합 후 워크트리 정리) | `review/<ID>_review_[S<번호>_]<에이전트>-<모델>.md`(리뷰어, 계획 리뷰는 `S<번호>` 대신 `P`), `review/<ID>_refine_<에이전트>-<모델>.md` |
+| 계획 | `m_plan [--review <claude\|codex\|agy>[,...] [모델]] <요청 내용, 파일 또는 아이디어 ID>` (`--review`는 확정한 계획을 교차리뷰. 완료 후 main에 병합하고 워크트리 정리) | main에 병합된 `plan/<ID>_plan_<에이전트>-<모델>.md`, `plan/README.md`(인덱스) |
+| 구현 | `m_impl <ID> [<ID>...] [--goal] [--merge] [--with <에이전트>[,...]] [--review <claude\|codex\|agy>[,...] [모델]]` (main에 확정된 계획으로 워크트리 생성. stage로 나눈 계획이면 한 stage씩, `--goal`은 끝까지, `--with`는 떼어 둔 일감을 외부 에이전트에. ID가 여러 개면 순서대로 구현하고 병합하되 마지막 계획은 보고하고 멈춤. `--merge`는 ID 수와 관계없이 끝까지 구현하고 모두 병합) | 코드, `impl/<ID>_impl_<에이전트>-<모델>.md` |
+| 교차리뷰/개선 | `m_review <ID>[-S<번호>] <claude\|codex\|agy>[,...] [모델]` (에이전트가 여러 개면 동시에 리뷰. 구현 전이면 계획을 리뷰하고 main에 병합 후 워크트리 정리) | `review/<ID>_review_[S<번호>_]<에이전트>-<모델>.md`(리뷰어, 계획 리뷰는 `S<번호>` 대신 `P`), `review/<ID>_refine_<에이전트>-<모델>.md` |
 | 병합/정리 | `m_merge <ID>` | main의 squash 커밋 하나, 워크트리와 브랜치 삭제 |
 
 - 호출: Claude Code/agy는 `/m_plan`, Codex는 `$m_plan` (다른 스킬도 같음). 다음 명령을 안내할 때도 지금 에이전트의 방식으로 쓴다.
